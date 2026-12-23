@@ -1,210 +1,136 @@
-//ScrollIt JS File
+const root = document.documentElement;
+const themeToggle = document.querySelector('.theme-toggle');
+document.getElementById('current-year').textContent = new Date().getFullYear();
+const navToggle = document.querySelector('.nav-toggle');
+const navMenu = document.querySelector('.nav-menu');
+const header = document.querySelector('.site-header');
 
-(function($) {
-    'use strict';
+const savedTheme = localStorage.getItem('theme');
+if (savedTheme === 'dark') {
+    root.dataset.theme = 'dark';
+    themeToggle.innerHTML = '<i class="fa-solid fa-sun"></i>';
+    themeToggle.setAttribute('aria-label', 'Switch to light mode');
+}
 
-    var pluginName = 'ScrollIt',
-        pluginVersion = '1.0.3';
-
-    /*
-     * OPTIONS
-     */
-    var defaults = {
-        upKey: 38,
-        downKey: 40,
-        easing: 'linear',
-        scrollTime: 600,
-        activeClass: 'active',
-        onPageChange: null,
-        topOffset : 0
-    };
-
-    $.scrollIt = function(options) {
-
-        /*
-         * DECLARATIONS
-         */
-        var settings = $.extend(defaults, options),
-            active = 0,
-            lastIndex = $('[data-scroll-index]:last').attr('data-scroll-index');
-
-        /*
-         * METHODS
-         */
-
-        /**
-         * navigate
-         *
-         * sets up navigation animation
-         */
-        var navigate = function(ndx) {
-            if(ndx < 0 || ndx > lastIndex) return;
-
-            var targetTop = $('[data-scroll-index=' + ndx + ']').offset().top + settings.topOffset + 1;
-            $('html,body').animate({
-                scrollTop: targetTop,
-                easing: settings.easing
-            }, settings.scrollTime);
-        };
-
-        /**
-         * doScroll
-         *
-         * runs navigation() when criteria are met
-         */
-        var doScroll = function (e) {
-            var target = $(e.target).closest("[data-scroll-nav]").attr('data-scroll-nav') ||
-            $(e.target).closest("[data-scroll-goto]").attr('data-scroll-goto');
-            navigate(parseInt(target));
-        };
-
-        /**
-         * keyNavigation
-         *
-         * sets up keyboard navigation behavior
-         */
-        var keyNavigation = function (e) {
-            var key = e.which;
-            if($('html,body').is(':animated') && (key == settings.upKey || key == settings.downKey)) {
-                return false;
-            }
-            if(key == settings.upKey && active > 0) {
-                navigate(parseInt(active) - 1);
-                return false;
-            } else if(key == settings.downKey && active < lastIndex) {
-                navigate(parseInt(active) + 1);
-                return false;
-            }
-            return true;
-        };
-
-        /**
-         * updateActive
-         *
-         * sets the currently active item
-         */
-        var updateActive = function(ndx) {
-            if(settings.onPageChange && ndx && (active != ndx)) settings.onPageChange(ndx);
-
-            active = ndx;
-            $('[data-scroll-nav]').removeClass(settings.activeClass);
-            $('[data-scroll-nav=' + ndx + ']').addClass(settings.activeClass);
-        };
-
-        /**
-         * watchActive
-         *
-         * watches currently active item and updates accordingly
-         */
-        var watchActive = function() {
-            var winTop = $(window).scrollTop();
-
-            var visible = $('[data-scroll-index]').filter(function(ndx, div) {
-                return winTop >= $(div).offset().top + settings.topOffset &&
-                winTop < $(div).offset().top + (settings.topOffset) + $(div).outerHeight()
-            });
-            var newActive = visible.first().attr('data-scroll-index');
-            updateActive(newActive);
-        };
-
-        /*
-         * runs methods
-         */
-        $(window).on('scroll',watchActive).scroll();
-
-        $(window).on('keydown', keyNavigation);
-
-        $('body').on('click','[data-scroll-nav], [data-scroll-goto]', function(e){
-            e.preventDefault();
-            doScroll(e);
-        });
-
-    };
-}(jQuery));
-
-// Javascript main.js functions
-
-// $(document).ready(function() {
-//     $(window).on("scroll", function() {
-//         if($(this).scrollTop() > 90) {
-//             $(".navbar").addClass("navbar-shrink");
-//         } else {
-//             $(".navbar").removeClass("navbar-shrink");
-//         }
-//     });
-
-    function parallaxMouse() {
-        if($("#parallax").length) {
-            var scene = document.getElementById("parallax");
-            var parallax = new Parallax(scene);
-        }
+themeToggle.addEventListener('click', () => {
+    const isDark = root.dataset.theme !== 'dark';
+    if (isDark) {
+        root.dataset.theme = 'dark';
+        localStorage.setItem('theme', 'dark');
+        themeToggle.innerHTML = '<i class="fa-solid fa-sun"></i>';
+        themeToggle.setAttribute('aria-label', 'Switch to light mode');
+    } else {
+        delete root.dataset.theme;
+        localStorage.setItem('theme', 'light');
+        themeToggle.innerHTML = '<i class="fa-solid fa-moon"></i>';
+        themeToggle.setAttribute('aria-label', 'Switch to dark mode');
     }
+});
 
-    parallaxMouse();
+navToggle.addEventListener('click', () => {
+    const open = navMenu.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', String(open));
+    navToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+    navToggle.innerHTML = open ? '<i class="fa-solid fa-xmark"></i>' : '<i class="fa-solid fa-bars"></i>';
+    document.body.classList.toggle('menu-open', open);
+});
 
-    //skills meter
+document.querySelectorAll('.nav-link').forEach(link => {
+    link.addEventListener('click', () => {
+        navMenu.classList.remove('open');
+        document.body.classList.remove('menu-open');
+        navToggle.setAttribute('aria-expanded', 'false');
+        navToggle.innerHTML = '<i class="fa-solid fa-bars"></i>';
+    });
+});
 
-    $(window).scroll(function(){
-        var hT = $("#skill-bar-wrapper").offset().top;
-        var hH = $("#skill-bar-wrapper").outerHeight();
-        var wH = $(window).height();
-        var wS = $(this).scrollTop();
+window.addEventListener('scroll', () => {
+    header.classList.toggle('scrolled', window.scrollY > 20);
+}, { passive: true });
 
-        if( wS > (hT + hH - 1.4 * wH)){
-            jQuery('.skillbar-container').each(function(){
-                jQuery(this).find('.skills').animate({
-                    width:jQuery(this).attr('data-percent')
-                }, 5000)
-            })
+const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
         }
-    })
+    });
+}, { threshold: 0.12 });
 
-    //filter
-    ///enabling active button
-    let $btns = $('.img-gallery .sortBtn .filter-btn');
-    $btns.click(function(e) {
-        $('.img-gallery .sortBtn .filter-btn').removeClass('active');
-        e.target.classList.add('active');
+document.querySelectorAll('.reveal').forEach(element => observer.observe(element));
 
-    ///enabling filter selection according to the active button
-        let selector = $(e.target).attr('data-filter');
-        $('.img-gallery .grid').isotope({
-            filter:selector
-        })
-        return false;
-    })
+const typingTitle = document.querySelector('.typing-title');
+const titles = [
+    'WordPress Developer',
+    'Web Designer',
+    'Software Engineer ',
+    'SaaS Product Builder',
+    'Entrepreneur',
+    'Digital Solutions Developer'
+];
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    ///enabling gallery mode with magnific popup.js and maginif popup.css
-    $('.image-popup').magnificPopup({
-        type:'image',
-        gallery: { enabled: true }
-    })
+if (typingTitle && !reducedMotion) {
+    let titleIndex = 0;
+    let characterIndex = titles[0].length;
+    let deleting = false;
 
-    // owl carousel
-    $('.testimonial-slider').owlCarousel({
-        loop:true,
-        margin:0,
-        autoplay:true,
-        responsiveClass:true,
-        responsive:{
-            0:{
-                items:1,
-            },
-            600:{
-                items:2,
-            },
-            1000:{
-                items:3,
-            }
+    const typeNextCharacter = () => {
+        const currentTitle = titles[titleIndex];
+        typingTitle.textContent = currentTitle.slice(0, characterIndex);
+
+        if (!deleting && characterIndex === currentTitle.length) {
+            deleting = true;
+            window.setTimeout(typeNextCharacter, 1500);
+            return;
         }
-    })
 
-    //scrollit
-    $.scrollIt({
-        topOffset:-50
-    })
+        if (deleting && characterIndex === 0) {
+            deleting = false;
+            titleIndex = (titleIndex + 1) % titles.length;
+        }
 
-    //Hiding Mobile Navbar when a nav link is clicked
-    $(".nav-link").on("click", function() {
-        $(".navbar-collapse").collapse("hide");
-    })
+        characterIndex += deleting ? -1 : 1;
+        window.setTimeout(typeNextCharacter, deleting ? 45 : 85);
+    };
+
+    window.setTimeout(() => {
+        deleting = true;
+        typeNextCharacter();
+    }, 1500);
+}
+
+const sections = [...document.querySelectorAll('main section[id]')];
+const navLinks = [...document.querySelectorAll('.nav-link')];
+const activeObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            navLinks.forEach(link => link.classList.toggle('active', link.getAttribute('href') === `#${entry.target.id}`));
+        }
+    });
+}, { rootMargin: '-35% 0px -55% 0px' });
+sections.forEach(section => activeObserver.observe(section));
+
+document.querySelectorAll('.filter-button').forEach(button => {
+    button.addEventListener('click', () => {
+        document.querySelectorAll('.filter-button').forEach(item => item.classList.remove('active'));
+        button.classList.add('active');
+        const filter = button.dataset.filter;
+        document.querySelectorAll('.project-card').forEach(card => {
+            card.classList.toggle('hidden', filter !== 'all' && !card.dataset.category.split(' ').includes(filter));
+        });
+    });
+});
+
+document.getElementById('contact-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const name = data.get('name').trim();
+    const email = data.get('email').trim();
+    const subject = data.get('subject').trim();
+    const message = data.get('message').trim();
+    const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
+    document.getElementById('form-status').textContent = 'Opening your email application...';
+    window.location.href = `mailto:justsaharuk@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+});
