@@ -63,7 +63,7 @@ const typingTitle = document.querySelector('.typing-title');
 const titles = [
     'WordPress Developer',
     'Web Designer',
-    'Software Engineer ',
+    'Software Engineer',
     'SaaS Product Builder',
     'Entrepreneur',
     'Digital Solutions Developer'
